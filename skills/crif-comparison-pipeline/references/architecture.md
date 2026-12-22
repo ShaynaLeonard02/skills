@@ -9,11 +9,11 @@
 ## Jenkins stages
 
 1. **Checkout SCM** is governed by the Jenkins job's branch specifier `${SCM_BRANCH}` and loads `SDK/CrifComparison.groovy`.
-2. **Identify step** resolves the GitHub URL to `repo`, remote `branch`, and repository-relative `step`, clones the product repo, and creates `comparing-crifs-<build>` for `main` branches.
-3. **Compare CRIFs** authenticates to Artifactory, lists/decompresses CRIFs, updates differing files, and writes `crif-report.json`.
-4. **Create PR** is conditional on at least one real CRIF update. It clears mini-CRIF folders, stages/commits the step, pushes the work branch, and creates/reuses a PR against `main`.
-5. **Run NVMGeneration** is conditional on PR ID and calls `/SDK/NVMGeneration` with `BRANCH`, `REPO_NAME`, and `PR_ID`.
-6. **Post** sends the email and archives the resolved/report JSON.
+2. **Identify step** resolves `STEP_URL` to `repo`, remote `branch`, and repository-relative `step`, then clones the resolved branch as-is. The longest matching remote branch name wins; there is no special handling or fallback for `main`.
+3. **Compare CRIFs** authenticates to Artifactory, lists and decompresses CRIFs, compares contents using `--check-only`, and writes findings to `crif-report.json`. Differences do not modify the checkout.
+4. **Post** sends the email and archives the resolved/report JSON.
+
+The current flow does not clear `mini_crif`, materialize links for writes, commit, push, create a PR, or start NVMGeneration. The Python helper retains a mutating mode for callers that omit `--check-only`, but this Jenkins pipeline always enables check-only mode.
 
 ## CRIF matching
 
@@ -23,8 +23,9 @@ Special cases:
 
 - `hif_nocss.csv.bz2` maps to `hif-nocss/hif/hif.csv.bz2`.
 - Duplicate names prefer canonical `<name>/<name>/<name>.csv.bz2` paths.
-- Broken symlinks are findings and are not auto-fixed unless the CRIF target is resolved successfully.
-- Directory/file symlinks are materialized inside the product checkout before writing; their original targets are not modified.
+- Broken symlinks are findings and are not auto-fixed.
+- Symlinked directories and files are read for comparison; check-only mode does not materialize them or modify their targets.
+- `mini_crif` directories are excluded from matching and are left unchanged.
 
 ## Output contract
 
