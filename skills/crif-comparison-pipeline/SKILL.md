@@ -1,6 +1,6 @@
 ---
 name: crif-comparison-pipeline
-description: "Use when the CrifComparison Jenkins pipeline fails, needs a feature, or has wrong PR, Artifactory, symlink, mini_CRIF, or NVMGeneration behavior."
+description: "Use when the CrifComparison Jenkins pipeline fails or has incorrect STEP_URL branch resolution, Artifactory comparison, CRIF findings, read-only behavior, report, or email; also use for legacy build logs involving PR or NVMGeneration stages."
 argument-hint: "<jenkins_console_text_path> [--json]"
 ---
 
@@ -10,15 +10,21 @@ Everything needed to debug and extend the CRIF comparison pipeline in [ci-genera
 [SDK/CrifComparison.groovy](/home/sleonarx/ci-general/SDK/CrifComparison.groovy) and
 [SDK/crif_compare.py](/home/sleonarx/ci-general/SDK/crif_compare.py).
 
+## Current Behavior
+
+The current pipeline resolves the repository, branch, and step from `STEP_URL`, compares CRIF contents with Artifactory in check-only mode, emails the findings, and archives the reports. It does not modify CRIF or `mini_crif` files, commit or push, create a PR, or run NVMGeneration. The comparison helper supports writes when called without `--check-only`, but the Jenkins pipeline always supplies that flag.
+
+The branch named in `STEP_URL` is resolved against remote refs (the longest matching branch name wins) and is the branch cloned and checked. There is no special `main` handling or fallback to `main`. `SCM_BRANCH` selects the ci-general revision containing the pipeline and helper; it does not select the product branch.
+
 ## When to Use
 
 - A `CrifComparison` Jenkins build is red or unexpectedly unstable.
 - URL branch/step resolution is wrong.
 - Artifactory listing or download authentication fails.
-- A CRIF symlink is reported broken or is not materialized safely.
-- Mini-CRIF folders are not emptied or are left dangling.
-- A PR is missing, duplicated, pushed to the wrong branch, or cannot be looked up.
-- NVMGeneration receives wrong `BRANCH`, `REPO_NAME`, or `PR_ID` values.
+- A CRIF symlink is reported broken in a current check-only run.
+- A legacy run fails to materialize a CRIF symlink or clear mini-CRIF folders safely.
+- A current run unexpectedly modifies CRIF or `mini_crif` files, pushes, creates a PR, or starts NVMGeneration.
+- A legacy build log includes PR creation or NVMGeneration stages and needs historical diagnosis.
 - A parameter, email, report, retry, or comparison feature is being added.
 
 ## Usage / Procedure
@@ -32,21 +38,22 @@ python3 <skill-dir>/scripts/diagnose_crif_pipeline_log.py <jenkins_console_text_
 python3 <skill-dir>/scripts/diagnose_crif_pipeline_log.py <jenkins_console_text_path> --json
 ```
 
-The parser reports stages, checked-out revision, build result, NVMGeneration build number,
-PR references, and known failure signatures. It does not infer success from stage names alone;
-pair it with `crif-resolved.json` and `crif-report.json` artifacts.
+The parser reports stages, checked-out revision, build result, legacy NVMGeneration build numbers,
+PR references, and known failure signatures. Current runs should have only Identify step and
+Compare CRIFs stages. It does not infer success from stage names alone; pair it with
+`crif-resolved.json`, `crif-report.json`, and the email report.
 
 ### 2. Read the current implementation first
 
 Read these files together:
 
-- [SDK/CrifComparison.groovy](/home/sleonarx/ci-general/SDK/CrifComparison.groovy): parameters, stages, Jenkins credentials, PR API calls, downstream build, email.
-- [SDK/crif_compare.py](/home/sleonarx/ci-general/SDK/crif_compare.py): GitHub URL resolution, Artifactory discovery/download, decompressed CRIF comparison, symlinks, and mini-CRIF cleanup.
+- [SDK/CrifComparison.groovy](/home/sleonarx/ci-general/SDK/CrifComparison.groovy): parameters, stages, resolved-branch checkout, check-only invocation, credentials, email, and report archival.
+- [SDK/crif_compare.py](/home/sleonarx/ci-general/SDK/crif_compare.py): GitHub URL resolution, Artifactory discovery/download, decompressed CRIF comparison, and the optional mutating mode. The Jenkins pipeline uses `--check-only`.
 - [tests/test_crif_compare.py](/home/sleonarx/ci-general/tests/test_crif_compare.py): Python behavior and compatibility coverage.
-- [tests/test_crif_pipeline.groovy](/home/sleonarx/ci-general/tests/test_crif_pipeline.groovy): downstream parameters and report formatting.
-- [tests/test_crif_pipeline_flow.groovy](/home/sleonarx/ci-general/tests/test_crif_pipeline_flow.groovy): clean/error/update/NVM-failure stage routing.
+- [tests/test_crif_pipeline.groovy](/home/sleonarx/ci-general/tests/test_crif_pipeline.groovy): pipeline stages and report formatting.
+- [tests/test_crif_pipeline_flow.groovy](/home/sleonarx/ci-general/tests/test_crif_pipeline_flow.groovy): clean/error/update email flow, branch handling, and absence of pushes or downstream builds.
 
-Do not treat `NVMGeneration.groovy` as owned by this pipeline. It is the downstream integration contract.
+For archived logs from older pipeline revisions, distinguish legacy PR/NVMGeneration stages from the current check-only flow. Do not treat `NVMGeneration.groovy` as owned by CrifComparison.
 
 ### 3. Reproduce locally before patching
 
@@ -62,22 +69,20 @@ For a real Python 3.6 runtime, use the project-compatible interpreter if availab
 ### 4. Verify the boundary before changing code
 
 - **Jenkins parameter boundary:** `SCM_BRANCH` selects the ci-general revision, not the product step branch.
-- **GitHub URL boundary:** the URL branch is resolved against real remote refs; the longest matching branch wins and the remainder is the product step path.
+- **GitHub URL boundary:** the URL branch is resolved against real remote refs; the longest matching branch wins and the remainder is the product step path. Clone and check that branch as-is; do not fall back to `main` or create a work branch.
 - **Artifactory boundary:** `ARTIFACTORY_URL` must lead to a release whose `Osal2Csv` tree is readable. Use `sdk_sie` credentials on this Jenkins controller.
 - **Product repo boundary:** only `FLASH_s/crifs` and `FS_s/crifs` are compared, and `mini_crif` is excluded from CRIF matching.
-- **Update boundary:** mini-CRIFs are cleared only when at least one real CRIF update occurs. Error-only runs do not commit or call NVMGeneration.
-- **Git boundary:** materialize a directory symlink before writing a CRIF; never modify its shared target.
-- **PR boundary:** a push branch is `comparing-crifs-<build>` only for a URL whose resolved branch is `main`; otherwise the URL branch remains the work branch.
-- **NVM boundary:** pass `BRANCH`, `REPO_NAME`, and `PR_ID` exactly and wait for the downstream result.
+- **Check-only boundary:** differences are findings only. The pipeline passes `--check-only`, so it does not write CRIFs, clear `mini_crif`, or materialize symlinks for writing.
+- **Git/PR/NVM boundary:** the current pipeline only clones and reads the product branch. It does not commit, push, create a PR, or call NVMGeneration.
 
 ## Feature Change Checklist
 
 1. Add a failing test for the new behavior.
 2. Patch only the owning boundary: Python helper or one Groovy stage.
 3. Run Python tests, Groovy flow tests, and a syntax/diagnostic check.
-4. Commit to `dev/sleonarx/crifs` and push before rebuilding Jenkins if Jenkins branch is not yet updated.
+4. If testing a pipeline change in Jenkins, set `SCM_BRANCH` to the revision containing that change.
 5. Rebuild with the same `SCM_BRANCH`, `ARTIFACTORY_URL`, and `STEP_URL`.
-6. Inspect `crif-resolved.json`, `crif-report.json`, PR, NVMGeneration build, and email before declaring the run fixed.
+6. Inspect `crif-resolved.json`, `crif-report.json`, the email, and the resolved product branch. Do not expect a PR or NVMGeneration build.
 
 ## Reference Files
 

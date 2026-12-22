@@ -20,12 +20,12 @@ def analyze_text(text):
     patterns = [
         ("Python compatibility", r"unexpected keyword argument '?(capture_output|dirs_exist_ok)'?|is_relative_to", "Use Python 3.6-compatible APIs or the sdk_venv interpreter."),
         ("Missing Artifactory credential", r"Could not find credentials entry with ID '[^']+'", "Bind an Artifactory credential that exists on this Jenkins controller, such as sdk_sie."),
-        ("GitHub proxy/lookup failure", r"curl -x null|script returned exit code 5|Could not resolve host|curl.*FAILED", "Use --proxy http://proxy-dmz.intel.com:912 and avoid the shared GithubGet helper's null proxy on this pipeline."),
+        ("GitHub/remote lookup failure", r"curl -x null|script returned exit code 5|Could not resolve host|curl.*FAILED", "Check GitHub reachability and credentials. A null curl proxy indicates a legacy PR-lookup path."),
         ("Step URL resolution", r"Could not resolve the step URL|Cannot resolve a branch and step|Unsupported GitHub URL format", "Check STEP_URL, remote branch names, and branch/step URL parsing."),
         ("Product clone failure", r"Cloning crif-product|clone.*failed|repository not found|fatal: repository", "Check STEP_URL repository, branch, and GitHub credentials."),
-        ("PR/commit failure", r"script returned exit code|Failed to create PR|GitHub did not return a PR|push.*failed|denied", "Check branch push, GitHub credential, proxy, and open-PR lookup."),
-        ("NVMGeneration handoff", r"NVMGeneration|BRANCH.*comparing-crifs|REPO_NAME|PR_ID", "Check downstream parameters BRANCH, REPO_NAME, and PR_ID."),
-        ("Comparison report", r"(?:CRIF .*has updates|CRIF .*isn't found|Symlink to crif .*is broken)", "Inspect crif-report.json and apply the matching CRIF/mini-CRIF behavior."),
+        ("Legacy PR/commit failure", r"Failed to create PR|GitHub did not return a PR|(?:git )?push.*(?:failed|denied)", "This signature is from an older pipeline revision; inspect its PR/push stage. Current runs do not commit, push, or create PRs."),
+        ("Legacy NVMGeneration handoff", r"NVMGeneration|BRANCH.*comparing-crifs|REPO_NAME|PR_ID", "This marker is from an older pipeline revision; the current pipeline does not trigger NVMGeneration."),
+        ("Comparison report", r"(?:CRIF .*has updates|CRIF .*isn't found|Symlink to crif .*is broken)", "Inspect crif-report.json and verify STEP_URL and Artifactory inputs. Current check-only runs report mismatches without changing CRIF or mini_crif files."),
     ]
 
     findings = []

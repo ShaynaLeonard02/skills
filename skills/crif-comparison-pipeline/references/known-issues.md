@@ -16,22 +16,24 @@
 
 **Fix:** use the controller credential `sdk_sie` for Artifactory username/password binding.
 
-## Build #3: GitHub lookup proxy failure
+## Legacy Build #3: GitHub lookup proxy failure
 
 **Symptom:** GitHub lookup emitted `curl -x null`, then `script returned exit code 5` after the CRIF branch was pushed.
 
 **Root cause:** the shared `github.groovy` helper had no proxy value in this pipeline environment.
 
-**Fix:** use direct credential-bound curl calls with `--proxy http://proxy-dmz.intel.com:912` for PR lookup and creation. Avoid interpolating the token into Groovy string expressions.
+**Historical fix:** older revisions used direct credential-bound curl calls with `--proxy http://proxy-dmz.intel.com:912` for PR lookup and creation. The current pipeline has no PR lookup or creation stage; this signature only applies to older SCM revisions.
 
-## GitHub branch behavior
+## Current branch and check-only behavior
 
-- A URL on `main` uses `comparing-crifs-<build number>`.
-- Any other URL branch is kept as the work branch.
+- The branch in `STEP_URL` is resolved against actual remote refs; the longest matching branch name is used and the remaining path is the product step.
+- The resolved branch is cloned and checked as-is. There is no special `main` handling or fallback branch.
+- Differences are reported only. The Jenkins invocation uses `--check-only`, so CRIF files and `mini_crif` directories are not modified.
+- The current pipeline does not commit, push, create a PR, or run NVMGeneration.
 - The Jenkins `SCM_BRANCH` parameter controls which ci-general branch supplies the Jenkinsfile/helper; it does not choose the product step branch.
 
-## Diagnostic distinction
+## Legacy log distinction
 
-- Error-only: no commit, no PR, no NVMGeneration.
-- Updates plus errors: commit/PR/NVMGeneration may proceed, with findings preserved in the email.
-- Fatal comparison failure: no PR/NVM handoff; report is archived and the build fails.
+- Logs from older pipeline revisions may contain `Create PR`, `Run NVMGeneration`, push failures, and `comparing-crifs-<build>` branches. Treat those as legacy behavior; they are not part of the current flow.
+- Current comparison mismatches appear in `crif-report.json` and the email without changing checkout files.
+- Fatal URL/comparison failures are reported by email; the pipeline's `post always` block archives the reports when available.
