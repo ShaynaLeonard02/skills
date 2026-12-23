@@ -1,6 +1,6 @@
 ---
 name: al-intake
-description: 'Run an "AL intake": validate Autoload (AL) NVM CSV changes against their CRIF via validate_auto_load.py (erasing/regenerating the corresponding mini_crif first), and - only after explicitly confirming destination path and method with the user - propagate the validated ALs and mini_crifs from one environment tree (e.g. an EMULATION_A0 stepping) into another (e.g. its SIMICS_A0/vpNN counterpart). Use when asked to: do an AL intake, validate autoload/AL changes, run AL validation, validate ALs from the last N commits or working tree, erase and regenerate a mini_crif, copy/sync ALs from emulation to simulation/simics, propagate validated autoloads to another environment. Also detects renamed AL option (column) names and asks whether to update networking.ipu.anvm/meta_data/super_features source_csv_col references.'
+description: 'Use when asked to intake supplied Autoload (AL) CSV files into a step or its revisions, validate AL changes or the last N commits, regenerate a mini_crif, or copy/sync validated ALs to another environment.'
 argument-hint: "<al_file>... | --git-changed <repo_root> [--since <git-rev>]"
 ---
 
@@ -21,11 +21,50 @@ change in an `nvm-generator-config-*` repo:
 ## When to Use
 
 - "do an AL intake for `<repo>`"
+- "intake these ALs into `<step>`" (including `R28_R29_hybrid` and its revisions)
 - "validate the AL changes I just made / the last N commits"
 - "run AL validation on these files: ..." (mirrors a VS Code `"AL validation"` debugpy launch
   config that calls `validate_auto_load.py -c <crif> -al <al_file>`)
 - "erase the mini_crif and re-validate `<al_file>`"
 - "copy the new ALs to simulation/simics" / "sync these autoloads to the SIMICS environment"
+
+## Step 0 — Place supplied ALs into a step
+
+Use this step when the user supplies AL files and asks to intake them into a particular step.
+It is not needed when they only ask to validate files already in place. Resolve the repository
+and step from the request and nearby paths; ask if the repository or step is ambiguous.
+
+1. If the requested step is `R28_R29_hybrid`, attempt all six sibling revisions:
+   `R28_R29_hybrid`, `R28_R29_hybrid_1.1`, `R28v3_R29`, `R28v5_R29v2`, `R28v6`, and `R28v7`.
+   Every time, explicitly ask whether to update `R28`, `R29`, both, or neither as well; only
+   include the additional steps the user confirms. Report missing revisions rather than creating
+   them or silently skipping them.
+2. For each supplied AL and each selected revision, search that revision's `ALs` trees for the
+   exact basename, including symlinks. Use an existing unique match as the destination, preserving
+   its relative IP/subdirectory path. Do not select a destination based only on a partial name.
+   If there is no match, multiple matches, or a symlinked parent directory would redirect the
+   write into another step, ask the user to identify the exact destination; do not guess. Continue
+   with other unambiguous destinations and report anything unresolved.
+3. Before replacing anything, retain each destination's old AL header for rename comparison, and
+   check for unrelated local changes; do not overwrite existing user changes without permission.
+   Copy the supplied content to the destination as a regular file. If the destination is a
+   symlink, remove the link itself first, never write through it or modify its target. Handle
+   dangling links too. A destination symlink that resolves to the source must still be replaced;
+   if the source path itself is that link, preserve its contents before removing it. Leave an
+   already-regular destination alone only when it is the source itself. Verify the resulting
+   destination is a regular file and has the supplied content.
+4. Validate every placed AL against its own revision's CRIF in Step 1, then run Step 1b on the
+   placed paths. Use a separate `--log-dir` for each revision or AL to prevent identical basenames
+   from overwriting one another's logs. Do not propagate failed or unvalidated ALs.
+5. Step 1b's Git comparison cannot read an old AL header when the tracked destination was a
+   symlink: `git show` returns the link text, not the target CSV. For each such destination,
+   compare the saved old header to the new header and check affected `source_csv_col` references
+   manually as well; if the old header is unavailable, report the comparison as unverified. Never
+   report no renames solely because the script skipped that baseline.
+   Apply the same user-confirmation rules for any meta_data changes.
+
+Placement into the requested step is distinct from optional propagation in Step 2. The latter
+still requires the user to confirm the exact destination and copy or symlink method each time.
 
 ## Step 1 — Validate
 
