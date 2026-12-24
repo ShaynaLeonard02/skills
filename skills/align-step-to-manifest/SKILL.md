@@ -1,6 +1,6 @@
 ---
 name: align-step-to-manifest
-description: "Use when aligning an existing MMG800 NVM-generator-config step or hybrid release to an Artifactory manifest, replacing AL or CRIF symlinks, or auditing the corresponding SIMICS step."
+description: "Use when aligning an existing MMG800 NVM-generator-config step to a manifest, checking manifest IP branches for newer ALs, replacing AL or CRIF symlinks, or auditing the corresponding SIMICS step."
 argument-hint: "<config-repo> <emulation-step> <manifest.xml> [<simics-step>]"
 ---
 
@@ -10,8 +10,10 @@ argument-hint: "<config-repo> <emulation-step> <manifest.xml> [<simics-step>]"
 
 Use for an existing MMG800 EMULATION release whose ALs must come from the IP
 repository revisions in a release manifest, or when asked to materialize its
-CRIF symlinks or check a corresponding SIMICS step. For creating a new step,
-use `create-step`; for AL/CRIF validation, use `al-intake`.
+CRIF symlinks or check a corresponding SIMICS step. Also use when asked to
+compare manifest-pinned IP revisions with their remote branches and intake newer
+ALs that validate. For creating a new step, use `create-step`; for AL/CRIF
+validation, use `al-intake`.
 
 ## Usage / Procedure
 
@@ -67,6 +69,64 @@ MMG800/SIMICS/vp28_vp29_hybrid_1.1.` These names are examples, not defaults.
    diagnosis, but is not byte-identity and must not hide a content difference.
    Validate ALs against CRIFs using `al-intake` when requested or required;
    disclose if validation or mini-CRIF regeneration was not performed.
+
+### Optional: Intake Newer Branch ALs
+
+Use this mode only when the user asks for updates newer than the manifest; do
+not silently change the pinned-release workflow above. Example request:
+`For <manifest.xml> and <emulation-step>, check each manifest branch and
+intake newer ALs that pass validation, skipping HIF.`
+
+1. For **every** manifest project, query the exact `dest-branch` remote head and
+   compare it with the project's `revision`. If equal, record it as up to date
+   and continue. If missing, inaccessible, or ambiguous, report it and skip;
+   never substitute a default branch. Record the branch-tip SHA, verify that
+   the manifest revision is its ancestor, and recheck the remote head before
+   completion. If ancestry cannot be established or the branch moves, report
+   the uncertainty and do not treat an unverified comparison as an update.
+2. Compare the pinned and branch-tip trees for AL changes, including targets of
+   source-repository symlinks and files moved or renamed between directories.
+   Use the comparison pipeline's current per-IP paths, filename mappings,
+   filters, topology and channel rules. Compare candidates with the current
+   product files using its documented normalization, and skip files already at
+   the branch version. Respect user-specified IP exclusions. Report new,
+   deleted, unmapped, or ambiguous files; do not guess their product placement
+   or delete product ALs solely because hardware removed or moved them.
+3. Before replacing a product file, verify the destination is clean and its
+   baseline and product-specific adaptations are understood. Preserve names,
+   required instance-specific `@IPName` values, permissions, and unrelated
+   changes. Do not write through a symlink without resolving the complete path:
+   a SIMICS parent directory may already link to EMULATION. Check both file and
+   ancestor symlinks before deciding whether propagation is necessary.
+4. Validate **each** changed candidate against the corresponding step's full
+   CRIF in an isolated staging tree, with no pre-existing mini-CRIF. Use
+   `al-intake` and the appropriate NVM generator environment; require both a
+   successful validator exit and its success message. A missing dependency,
+   timeout, missing CRIF, or other execution error is **not** a validation pass.
+   Apply only passing candidates; leave failed or unverified product files
+   untouched and report each failure with its AL, CRIF, and reason. Optionally
+   validate the old AL against the same full CRIF to distinguish a new-AL
+   regression from a pre-existing incompatibility.
+5. For SIMICS, confirm the destination and copy-versus-symlink method before
+   propagating from EMULATION, as required by `al-intake`. Preserve existing
+   correct links and do not write through them. RDMA is an exception to shared
+   sourcing: consult the live comparison config; currently EMULATION uses
+   `ALs/mmg800/A0/veloce_lite` and SIMICS uses `ALs/mmg800/A0/si`. Validate
+   each environment's candidate against its own CRIF and do not overwrite a
+   SIMICS-specific RDMA AL with the EMULATION version.
+6. Check accepted AL option columns for renamed, removed **and added** options
+   against ANVM metadata and the step's `Features.json`/feature configuration.
+   Passing `validate_auto_load.py` proves AL/CRIF validation only: image
+   generation may still reject an AL when its configurations and feature JSON
+   disagree. Report such mismatches and obtain approval before modifying
+   metadata. Run the applicable image-generation check if requested, and report
+   it separately from per-AL validation.
+7. Fresh mini-CRIFs generated in staging are evidence, not permission to
+   overwrite existing user-generated files. Reconcile or remove product-side
+   mini-CRIFs only with the user's authorization; preserve any explicitly
+   designated placeholders. Verify accepted product files match their validated
+   candidates and report up-to-date, accepted, failed, excluded, unmapped, and
+   unverified items. Do not commit or push unless explicitly requested.
 
 ### Optional SIMICS Audit
 
