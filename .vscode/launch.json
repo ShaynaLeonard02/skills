@@ -1,0 +1,478 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "AL validation",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/validate_auto_load.py",
+            "console": "integratedTerminal",
+            "args": [
+                "-c",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/NSC/MGVL_800_SIMICS_A0/vp30/FLASH_s/crifs/hif.csv.bz2",
+                "-al",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/NSC/MGVL_800_SIMICS_A0/vp30/FLASH_s/ALs/HIF/topo23/hif_car_rst_commmon_INTEL_only_topo8.csv"
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "/home/sleonarx/.local/lib/python3.12/site-packages",
+                "PYDEVD_CONTAINER_RANDOM_ACCESS_MAX_ITEMS": "10000"
+            }
+        },
+        {
+            "name": "Inject (run after Generate image) to create binaries",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+                "inject",
+                "-r",
+                "recipe.cnvm",
+                "-j",
+                "/home/sleonarx/boot_images/CNIC_IROT_64/boot_for_image_64M_CNIC_phase2/inject_boot_for_image_64M_CNIC_phase2.json",
+                "-csv",
+                "True",
+                "--no-json-format"
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "/home/sleonarx/.local/lib/python3.12/site-packages"
+            }
+        },
+        {
+            "name": "Generate image MMG800/MEV/MMG", //me x4
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+                "generate", //MMG800
+                "-p",
+                "MMG800",
+                "-s",
+                "latest",
+                "-t",
+                "Veloce",
+                //"Simics",
+                //"SILICON",
+                "-i",
+                "FS_s",
+                "-f",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg800/ProjectSteppingSettings.json",
+                "-if",
+                "False",
+                "-of",
+                "FS_s",
+
+                // "generate", //MMG
+                // "-p",
+                // "MMG",
+                // "-s",
+                // "MMG_A0",
+                // "-t",
+                // "Veloce",
+                // //"Simics",
+                // "-i",
+                // //"FLASH_s",
+                // "FS_s",
+                // "-f",
+                // //"/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/ProjectSteppingSettings.json",
+                // "-if",
+                // "False",
+                // "-of",
+                // //"FLASH_s"
+                // "FS_s",
+
+                // "generate", //MEV
+                // "-p",
+                // "MEV",
+                // "-s",
+                // "C0",
+                // "-t",
+                // "HW",
+                // "-i",
+                // "FLASH_s",
+                // "-f",
+                // "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mev/ProjectSteppingSettings.json",
+                // "-if",
+                // "False",
+                // "-of",
+                // "FLASH_s"
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "/home/sleonarx/.local/lib/python3.12/site-packages"
+            }
+        },
+
+        {
+            "name": "Generate image ANVM", //me x3
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+                "generate_anvm",
+                "-p",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mev/networking.ipu.anvm",
+                "-c",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mev",
+                "-cm",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg",
+                "-cm800",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg800",
+                "-ig",
+                "PHASE2_COMMON_SIMICS_VELOCE_MMG",
+                //"PHASE2_LM",
+                //"PHASE2_HMA",
+                "-validate_crif",
+                "True"
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "/home/sleonarx/.local/lib/python3.12/site-packages"
+            }
+        },
+        {
+            "name": "Generate image CNIC", //also me
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+                "generate_super_image",
+                "-p",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm/",
+                "--config",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic",
+                "--boot-only",
+                "--boot-images", //check if can put list
+                //"/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm/boot_images/CNIC/IROT_128/boot_for_image_128M_CNIC_phase2.json", //boot image
+                // "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm/boot_images/CNIC/IROT_128/boot_for_image_128M_CNIC_phase2_bts_silicon.json",
+                // "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm/boot_images/CNIC/IROT_128/boot_for_image_128M_CNIC_phase2_row.json",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm/boot_images/MGVL/IROT_128/boot_for_image_128M_MGVL.json",
+                "-calculate_fields",
+                "false",
+                "-o",
+                "cnic_boot_image_master"
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "/home/sleonarx/.local/lib/python3.12/site-packages",
+                "PYDEVD_CONTAINER_RANDOM_ACCESS_MAX_ITEMS": "10000"
+            }
+        },
+        {
+            "name": "Generate image LWC",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+               "generate_super_image",
+                "-p",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mev/networking.ipu.anvm",
+                "--mev-config",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mev",
+                "--mmg-config",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg",
+
+                // "--boot-only",
+                // "--boot-images",
+                // "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mev/networking.ipu.anvm/boot_images/SILICON/MMG_LWC/boot_for_image_MMG_LWC.json",
+
+                // "--runtime-only",
+                // "--runtime-images",
+                // "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mev/networking.ipu.anvm/runtime_images/mmg_lwc_runtime_128M.json",
+
+                "--update-flow-only",
+                "--update-flow-images",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mev/networking.ipu.anvm/update_flow_images/update_flow_image.json",
+
+                "-calculate_fields",
+                "false"
+            ]
+        },
+        {
+            "name": "Generate image VAB",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+                "generate_super_image",
+                "-p",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm/",
+                "--config",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic",
+                "--vab-only",
+                "--vab-images",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm/vab_images/vab_image_active_1_1.json",
+                "-calculate_fields",
+                "false"
+            ]
+        },
+        {
+            "name": "Generate header files MEV ANVM",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+                "generate_header_files",
+                "-p",
+                "MEV",
+                "-s",
+                "C0",
+                "-t",
+                "HW",
+                "-i",
+                "ANVM",
+                "-c",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mev",
+                "--anvm",
+                "--root-path",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mev/networking.ipu.anvm",
+                "-ig",
+                "PHASE2_COMMON_SIMICS_VELOCE"
+            ],
+        },
+        {
+            "name": "Generate header files MMG",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+                "generate_header_files",
+                "-f",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/ProjectSteppingSettings.json",
+                "-p",
+                "MMG",
+                "-s",
+                "MMG_A0",
+                "-t",
+                "Veloce",
+                "-i",
+                "FLASH_s",
+            ],
+        },
+        {
+            "name": "Generate header files CNIC",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+                "generate_header_files",
+                "-p",
+                "CNIC",
+                "--anvm",
+                "--root-path",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm",
+                "-c",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic",
+                "-ig",
+                "CNIC_IROT_128",
+                "-si"
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "/home/sleonarx/.local/lib/python3.12/site-packages"
+            }
+        },
+        {
+            "name": "Generate header files LWC",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+                "generate_header_files",
+                "-p",
+                "QAT",
+                "-s",
+                "LATEST",
+                "-t",
+                "SILICON",
+                "-i",
+                "ANVM",
+               // "-f",
+                "--use_base_names",
+                "True",
+                "-c",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg",
+                "--anvm",
+                "--root-path",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mev/networking.ipu.anvm",
+                "-ig",
+                "SILICON_MMG_LWC",
+                "--super_image"
+
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "/home/sleonarx/.local/lib/python3.12/site-packages"
+            }
+        },
+
+
+        { //for intakes
+            "name": "generate_boot_maps",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+                "generate_super_image",
+                "-p",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm",
+                "--config",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic",
+                "--output",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/output",
+
+                "--boot-only",
+                "--boot-images",
+                // "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm/boot_images/CNIC/IROT_128/boot_for_image_128M_CNIC_phase2.json",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm/boot_images/MGVL/IROT_128/boot_for_image_128M_MGVL.json",
+
+                //"--runtime-only",
+                //"--runtime-images",
+                //"/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm/runtime_images/cnic_runtime_128M.json",
+
+                "-calculate_fields",
+                "false"
+            ]
+        },
+        {
+            "name": "multi inject cnic",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/make-anvm-images.py",
+            "console": "integratedTerminal",
+            "args": [
+                "--action",
+                "MULTI_INJECT",
+                "--prj",
+                "CNIC",
+                "-I",
+                "~/imc",
+                "-B",
+                "/home/sleonarx/new_output",
+                "--nvm-gen",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator",
+                "--nvm-gen-config",
+                "/home/sleonarx/cnic",
+                "--machine-mev-ts",
+                "mev-hw-c0-imc",
+                "--machine-mmg",
+                "mmg-simics-a0-imc",
+                "-X",
+                "/home/sleonarx/output"
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "${env:PYTHONPATH}:/home/sleonarx/.local/lib/python3.12/site-packages"
+            }
+        },
+        {
+            "name": "Init module struct",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/Scripts/generate_init_module_struct_headers.py",
+            "console": "integratedTerminal",
+            "args": [
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/MMG/FLASH_s_anvm.csv",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/MMG/FLASH_s.csv",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/MMG/FS_s.csv",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/MMG_TS/BOOT.csv",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/MMG_TS/FLASH_s.csv",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/MMG_TS/FS_s.csv",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/MMG_TS/MMG_LWC_BOOT.csv",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/MMG_TS/MMG_TS_BOOT.csv",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/MMG_TS/RunTime/MMG_LWC_RunTime.csv",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator-config-mmg/MMG_TS/UPDATE_FLOW_MAP/UPDATE_FLOW_MAP.csv"
+
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "${env:PYTHONPATH}:/home/sleonarx/.local/lib/python3.12/site-packages"
+            }
+        },
+        {
+            "name": "Set ids",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/AdaptiveNVM/Scripts/set_jsons_ids.py",
+            "console": "integratedTerminal",
+            "args": [
+                "-p",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic/networking.ipu.anvm"
+
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "${env:PYTHONPATH}:/home/sleonarx/.local/lib/python3.12/site-packages"
+            }
+        },
+        {
+            "name": "Inject",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/NVMGenerator/flow_manager.py",
+            "console": "integratedTerminal",
+            "args": [
+                "inject",
+                "-r",
+                "recipe.cnvm",
+                "-j",
+                "/home/sleonarx/anvm-image-struct/image_Erot_64M_cust_00_mmg_phase2_atf/image_Erot_64M_cust_00_mmg_phase2_atf.json",
+                "-csv",
+                "True",
+                "--no-json-format"
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "/home/sleonarx/.local/lib/python3.12/site-packages"
+            }
+        },
+        {
+            "name": "Inject CNIC",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator/make-anvm-images.py",
+            "console": "integratedTerminal",
+            "args": [
+               "--action",
+                "BOOT_INJECT",
+                "--prj",
+                "CNIC",
+                "-I",
+                "/home/sleonarx/cnic_images/boot_images/CNIC_IROT_128",
+                "-B",
+                "/home/sleonarx/output",
+                "--nvm-gen",
+                "/home/sleonarx/projects/ggl_28.12_repo/sources/imc/nvm-generator",
+                "--nvm-gen-config",
+                "/home/sleonarx/cnic_repo/sources/imc/nvm-generator-config-cnic",
+                "--images-json",
+                "/home/sleonarx/cnic_boot_image_master/boot_images/CNIC_IROT_128/boot_for_image_128M_CNIC_phase2/boot_for_image_128M_CNIC_phase2.json",
+                "--machine-mev-ts",
+                "mev-hw-c0-imc",
+                "--machine-mmg",
+                "mmg-simics-a0-imc",
+                "-X",
+                "/home/sleonarx/cnic_boot_image_master/boot_images/CNIC_IROT_128"
+            ],
+            "python": "/usr/bin/python3",
+            "env": {
+                "PYTHONPATH": "/home/sleonarx/.local/lib/python3.12/site-packages"
+            }
+        }
+    ]
+}
